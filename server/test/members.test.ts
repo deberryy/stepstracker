@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { digest } from "../src/accounts.ts";
 import { Person, startTest } from "./helpers.ts";
 let app: Awaited<ReturnType<typeof startTest>>;
 let ama: Person;
 let kofi: Person;
+let code = "";
 before(async () => {
   
 app = await startTest("members");
@@ -12,7 +14,7 @@ app = await startTest("members");
   
 await ama.send("/api/join", { name: "Ama", password: "password-a" });
   
-await kofi.send("/api/join", { name: "Kofi", password: "password-k", invite: (await ama.view()).owner.invite });
+code = (await kofi.send("/api/join", { name: "Kofi", password: "password-k" })).body.recovery;
 });
 after(() => app.stop());
 test("sharing is off until chosen, shows only the weekly total, and can be turned off", async () => {
@@ -31,37 +33,63 @@ await ama.send("/api/settings", { share: false });
   
 assert.deepEqual((await kofi.view()).group, []);
 });
-test("only the owner can invite people and make reset codes", async () => {
+test("nobody can list members, make codes for others or change invites", async () => {
   
-assert.equal((await kofi.view()).owner, null);
+assert.equal("owner" in (await ama.view()), false);
   
-assert.equal(await kofi.status("/api/new-invite", {}), 403);
-  
-assert.equal(await kofi.status("/api/reset-code", { name: "Ama" }), 403);
-  
-const old = (await ama.view()).owner.invite;
-  
-await ama.send("/api/new-invite", {});
-  
-assert.equal(await new Person(app.base).status("/api/join", { name: "Esi", password: "password-e", invite: old }), 403);
+for (const path of ["/api/new-invite", "/api/reset-code"]) assert.equal(await ama.status(path, { name: "Kofi" }), 404);
 });
-test("a reset code works once and signs out other devices", async () => {
-  
-const { code } = (await ama.send("/api/reset-code", { name: "Kofi" })).body;
+test("a recovery code sets a new password once, signs out other devices and gives a new code", async () => {
   
 const phone = new Person(app.base);
   
-assert.equal(await phone.status("/api/reset", { name: "Kofi", code: "nope", password: "new-password" }), 403);
+assert.equal(await phone.status("/api/reset", { name: "Kofi", code: "", password: "new-password" }), 403);
   
-assert.equal(await phone.status("/api/reset", { name: "Kofi", code, password: "new-password" }), 200);
+assert.equal(await phone.status("/api/reset", { name: "Ama", code, password: "new-password" }), 403);
+  
+const { status, body } = await phone.send("/api/reset", { name: "kofi", code: ` ${code.toLowerCase().replaceAll("-", " ")}`, password: "new-password" });
+  
+assert.equal(status, 200);
   
 assert.equal((await phone.view()).me.name, "Kofi");
   
 assert.equal(await kofi.status("/api/export"), 401);
   
-assert.equal(await phone.status("/api/reset", { name: "Kofi", code, password: "other-password" }), 403);
+assert.equal(await new Person(app.base).status("/api/reset", { name: "Kofi", code, password: "other-password" }), 403);
   
-kofi = phone;
+assert.notEqual(body.recovery, code);
+  
+[kofi, code] = [phone, body.recovery];
+});
+test("a new recovery code needs the password and replaces the old one", async () => {
+  
+assert.equal(await kofi.status("/api/recovery", { password: "wrong-password" }), 403);
+  
+const { recovery } = (await kofi.send("/api/recovery", { password: "new-password" })).body;
+  
+assert.equal(await new Person(app.base).status("/api/reset", { name: "Kofi", code, password: "other-password" }), 403);
+  
+assert.equal(await kofi.status("/api/reset", { name: "Kofi", code: recovery, password: "new-password" }), 200);
+});
+test("an account from before recovery codes keeps working and can get one", async () => {
+  
+// Written the way the earlier version stored it, sharing with an invited group.
+  
+const old = { $set: { share: true }, $unset: { recoveryHash: "", shareAll: "" } };
+  
+await app.data.users.updateOne({ nameKey: "ama" }, old as object);
+  
+assert.deepEqual((await ama.view()).me, { name: "Ama", goal: 8000, share: false, hasRecovery: false });
+  
+assert.deepEqual((await kofi.view()).group, []); // that choice was for invited people, not for everyone
+  
+assert.equal(await ama.status("/api/reset", { name: "Ama", code: "", password: "taken-over" }), 403);
+  
+await app.data.users.updateOne({ nameKey: "ama" }, { $set: { resetHash: digest("old-code"), resetExpires: new Date(Date.now() + 60_000) } });
+  
+assert.equal(await ama.status("/api/reset", { name: "Ama", code: "old-code", password: "password-a" }), 200);
+  
+assert.equal((await ama.view()).me.hasRecovery, true);
 });
 test("a bad goal is refused and a download holds only your own data", async () => {
   
@@ -75,15 +103,37 @@ assert.equal(mine.dailyGoal, 6000);
   
 assert.deepEqual(mine.entries, []);
 });
-test("deleting an account removes everything and leaves an owner", async () => {
+test("the group shows the top 20, and you", async () => {
+  
+await kofi.send("/api/settings", { share: true });
+  
+const crowd = Array.from({ length: 25 }, (_, i) => ({
+    
+_id: `p${i}`, name: `Person ${i}`, nameKey: `person ${i}`, password: "x", goal: 8000, shareAll: true, joinedAt: new Date() }));
+  
+await app.data.users.insertMany(crowd);
+  
+const today = new Date().toISOString().slice(0, 10);
+  
+await app.data.entries.insertMany(crowd.map((p, i) => ({
+    
+_id: `${p._id}:e`, userId: p._id, entryId: "e", day: today, steps: 100 + i, source: "typed" as const, savedAt: new Date() })));
+  
+const { group } = await kofi.view();
+  
+assert.equal(group.length, 21);
+  
+assert.equal(group[0].name, "Person 24");
+  
+assert.deepEqual(group[20], { name: "Kofi", steps: 0, me: true });
+});
+test("deleting an account removes everything", async () => {
   
 assert.equal(await ama.status("/api/delete-account", { password: "wrong" }), 403);
   
 assert.equal(await ama.status("/api/delete-account", { password: "password-a" }), 200);
   
-assert.equal(await app.data.entries.countDocuments(), 0);
-  
 assert.equal(await app.data.users.countDocuments({ nameKey: "ama" }), 0);
   
-assert.deepEqual((await kofi.view()).owner.members, ["Kofi"]);
+assert.equal(await app.data.entries.countDocuments({ steps: { $in: [5000, 900] } }), 0);
 });

@@ -48,7 +48,7 @@ source: "typed" | "counted";
 }
 export interface Overview {
   
-me: { name: string; goal: number; share: boolean };
+me: { name: string; goal: number; share: boolean; hasRecovery: boolean };
   
 today: number;
   
@@ -67,7 +67,5 @@ total: number;
 entries: Entry[];
   
 group: { name: string; steps: number; me: boolean }[];
-  
-owner: { invite: string; members: string[] } | null;
 }
 export const saveEntry = (entry: Entry) => call("/api/entries", entry);

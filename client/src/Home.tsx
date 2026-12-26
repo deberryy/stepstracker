@@ -77,7 +77,7 @@ const bar = (
       
 </nav>
       
-<Account name={me.name} owner={view.owner !== null} onSignOut={() => act(() => call("/api/sign-out", {}))} />
+<Account name={me.name} onSignOut={() => act(() => call("/api/sign-out", {}))} />
     
 </header>
   
@@ -101,6 +101,18 @@ return (
       
 <div className="wrap grid gap-3.5 pt-6 pb-16 sm:gap-5 sm:pt-8 lg:grid-cols-12">
         
+{!me.hasRecovery && (
+          
+<p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[28px] bg-tint p-5 ring-1 ring-rule ring-inset sm:px-7 lg:col-span-full">
+            
+<span className="flex-1 basis-60">You don't have a recovery code yet. Without one, a forgotten password can't be replaced.</span>
+            
+<a className="solid" href="#recovery">Get my code</a>
+          
+</p>
+        
+)}
+        
 <Progress view={view} />
         
 <Group group={view.group} share={me.share} act={act} />
@@ -111,9 +123,9 @@ return (
           
 <Entries entries={view.entries.filter((e) => e.id !== walkId)} act={act} />
           
-{view.owner && <Invite owner={view.owner} act={act} />}
+<Invite />
           
-<Settings goal={me.goal} act={act} />
+<Settings goal={me.goal} hasRecovery={me.hasRecovery} act={act} />
         
 </div>
       

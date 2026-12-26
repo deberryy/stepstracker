@@ -1,5 +1,5 @@
 # StepsTracker
-A website where you and the people you invite record daily steps and see progress.
+A website where anyone can create an account, record daily steps and see progress.
 - 
 `server/`: TypeScript, Express and MongoDB. It needs `MONGODB_URI` in `server/.env`.
 - 
@@ -17,12 +17,12 @@ A website can't read Apple Health or Health Connect. That takes an app installed
 The two ways are added together, so use only one of them for the same walk.
 ## Privacy
 - 
-Steps are private. Not even the owner can see another person's steps in the app.
+Steps are private. Nobody can see another person's daily steps in the app.
 - 
-A name and weekly total show to the group only if that person turns on sharing.
+A name and weekly total show to everyone with an account, only if that person turns on sharing.
 - 
-The owner sees the names of everyone who joined, and can make a password reset code for anyone.
+Each account has a recovery code, shown once, for setting a new password. Nobody else can reset it.
 - 
-Whoever manages the database can read the steps in it. Passwords there are scrambled.
+Whoever manages the database can read the steps in it. Passwords and codes there are scrambled.
 - 
 Anyone can download their data or delete their account in Settings.

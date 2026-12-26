@@ -13,7 +13,7 @@ return (
       
 <p className="mt-1 text-soft">{group.length
         
-? "Steps over the last 7 days, for people who chose to share."
+? "The most steps over the last 7 days, among people who chose to share. Anyone with an account can see this."
         
 : "Nobody is sharing yet. Totals stay private until someone turns this on."}</p>
       
@@ -53,7 +53,7 @@ return (
           
 onChange={(e) => { const next = e.target.checked; void act(() => call("/api/settings", { share: next })); }} />
         
-Show my name and weekly total to the group
+<span>Show my name and weekly total here. Anyone can create an account, so anyone could see them.</span>
       
 </label>
     

@@ -4,7 +4,7 @@ import { Door } from "./Door.tsx";
 import { Home } from "./Home.tsx";
 export function App() {
   
-const [start, setStart] = useState<{ signedIn: boolean; firstPerson: boolean } | null>(null);
+const [start, setStart] = useState<{ signedIn: boolean } | null>(null);
   
 const [problem, setProblem] = useState("");
   
@@ -40,7 +40,7 @@ if (problem) return (
   
 if (!start) return <p className="grid min-h-dvh place-content-center daytime">Loading...</p>;
   
-if (!start.signedIn) return <Door firstPerson={start.firstPerson} onDone={check} />;
+if (!start.signedIn) return <Door onDone={check} />;
   
 return <Home onSignedOut={check} />;
 }

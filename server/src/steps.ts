@@ -119,14 +119,14 @@ entries: entries.map((e) => ({ id: e.entryId, day: e.day, steps: e.steps, source
   
 };
 }
-// Weekly totals of the people who chose to share, and only those people.
+// Weekly totals of people who chose to share: the 20 with the most steps, and you if you share.
 export async function group(data: Data, user: User, todayText: unknown) {
   
 const today = checkDay(todayText);
   
 const sharing = await data.users.aggregate<{ _id: string; name: string; steps: number }>([
     
-{ $match: { share: true } },
+{ $match: { shareAll: true } },
     
 { $lookup: {
       
@@ -144,5 +144,7 @@ return sharing
     
 .map((u) => ({ name: u.name, steps: u.steps, me: u._id === user._id }))
     
-.sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));
+.sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name))
+    
+.filter((person, i) => i < 20 || person.me);
 }

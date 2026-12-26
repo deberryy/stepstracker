@@ -11,11 +11,13 @@ password: string;
   
 goal: number;
   
-share: boolean;
+shareAll: boolean; // shows the name and weekly total to everyone with an account
+  
+recoveryHash?: string; // a hash of the recovery code, never the code itself
   
 joinedAt: Date;
   
-resetHash?: string;
+resetHash?: string; // older one-day reset codes, made before recovery codes
   
 resetExpires?: Date;
 }
@@ -43,12 +45,6 @@ source: "typed" | "counted";
   
 savedAt: Date;
 }
-export interface Setting {
-  
-_id: "owner" | "invite";
-  
-value: string;
-}
 export interface Data {
   
 users: Collection<User>;
@@ -56,8 +52,6 @@ users: Collection<User>;
 sessions: Collection<Session>;
   
 entries: Collection<Entry>;
-  
-settings: Collection<Setting>;
 }
 export async function connect(uri: string, name: string) {
   
@@ -72,8 +66,6 @@ users: db.collection<User>("users"),
 sessions: db.collection<Session>("sessions"),
     
 entries: db.collection<Entry>("entries"),
-    
-settings: db.collection<Setting>("settings"),
   
 };
   

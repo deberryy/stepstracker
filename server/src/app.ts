@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { join as joinPath } from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
-import { SESSION_LENGTH, getOwner, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
+import { SESSION_LENGTH, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
 import type { Data } from "./db.ts";
-import { changeSettings, deleteAccount, exportMine, makeResetCode, ownerView, replaceInvite, resetPassword } from "./members.ts";
+import { changeSettings, deleteAccount, exportMine, replaceRecoveryCode, resetPassword } from "./members.ts";
 import { Problem } from "./problem.ts";
 import { group, overview, removeEntry, saveEntry } from "./steps.ts";
 const online = process.env.NODE_ENV === "production";
@@ -46,7 +46,7 @@ next();
   
 app.get("/api/health", async (req, res) => {
     
-await data.settings.findOne();
+await data.users.findOne({}, { projection: { _id: 1 } });
     
 res.json({ ok: true, database: "connected" });
   
@@ -70,19 +70,19 @@ res.cookie("session", token, { httpOnly: true, sameSite: "strict", secure: onlin
   
 app.get("/api/start", async (req, res) => {
     
-const [user, owner] = await Promise.all([userFor(data, tokenFrom(req)), getOwner(data)]);
-    
-res.json({ signedIn: user !== null, firstPerson: !owner });
+res.json({ signedIn: (await userFor(data, tokenFrom(req))) !== null });
   
 });
   
 app.post("/api/join", async (req, res) => {
     
-slowDown(`join ${req.ip}`, 20);
+slowDown(`join ${req.ip}`, 100); // many people can share one address on a phone network
     
-setSession(res, await join(data, req.body));
+const { token, recovery } = await join(data, req.body);
     
-res.json({});
+setSession(res, token);
+    
+res.json({ recovery });
   
 });
   
@@ -108,9 +108,11 @@ app.post("/api/reset", async (req, res) => {
     
 slowDown(`reset ${String(req.body.name).trim().toLowerCase().slice(0, 40)}`);
     
-setSession(res, await resetPassword(data, req.body));
+const { token, recovery } = await resetPassword(data, req.body);
     
-res.json({});
+setSession(res, token);
+    
+res.json({ recovery });
   
 });
   
@@ -120,11 +122,11 @@ const user = await me(req);
     
 // Asks for everything at once, because each trip to the database takes time.
     
-const [mine, everyone, owner] = await Promise.all([
-      
-overview(data, user, req.query.today), group(data, user, req.query.today), ownerView(data, user)]);
+const [mine, everyone] = await Promise.all([overview(data, user, req.query.today), group(data, user, req.query.today)]);
     
-res.json({ me: { name: user.name, goal: user.goal, share: user.share }, ...mine, group: everyone, owner });
+const mySettings = { name: user.name, goal: user.goal, share: user.shareAll ?? false, hasRecovery: Boolean(user.recoveryHash) };
+    
+res.json({ me: mySettings, ...mine, group: everyone });
   
 });
   
@@ -152,17 +154,13 @@ res.json({});
   
 });
   
-app.post("/api/new-invite", async (req, res) => {
+app.post("/api/recovery", async (req, res) => {
     
-await replaceInvite(data, await me(req));
+const user = await me(req);
     
-res.json({});
-  
-});
-  
-app.post("/api/reset-code", async (req, res) => {
+slowDown(`recovery ${user._id}`);
     
-res.json({ code: await makeResetCode(data, await me(req), req.body.name) });
+res.json({ recovery: await replaceRecoveryCode(data, user, req.body.password) });
   
 });
   

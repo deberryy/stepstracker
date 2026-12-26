@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import { MongoServerError } from "mongodb";
 import type { Data, User } from "./db.ts";
 import { Problem } from "./problem.ts";
@@ -39,7 +39,7 @@ throw new Problem(400, "Use a password of at least 8 characters.");
   
 return hashPassword(password);
 }
-// Slows down password and invite guessing: a set number of tries in 15 minutes.
+// Slows down password and code guessing: a set number of tries in 15 minutes.
 const tries = new Map<string, number[]>();
 export function slowDown(key: string, limit = 10) {
   
@@ -53,17 +53,14 @@ if (recent.length >= limit) throw new Problem(429, "Too many tries. Wait 15 minu
   
 tries.set(key, [...recent, now]);
 }
-export async function getInvite(data: Data) {
+// 16 letters and numbers, without ones that look alike. Only its hash is stored, so it is shown once.
+const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export function newRecoveryCode() {
   
-const fresh = randomBytes(9).toString("base64url");
+const letters = Array.from({ length: 16 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
   
-const found = await data.settings.findOneAndUpdate(
-    
-{ _id: "invite" }, { $setOnInsert: { value: fresh } }, { upsert: true, returnDocument: "after" });
-  
-return found!.value;
+return { code: letters.match(/.{4}/g)!.join("-"), hash: digest(letters) };
 }
-export const getOwner = async (data: Data) => (await data.settings.findOne({ _id: "owner" }))?.value;
 export async function startSession(data: Data, userId: string) {
   
 const token = randomBytes(32).toString("base64url");
@@ -72,36 +69,22 @@ await data.sessions.insertOne({ _id: digest(token), userId, expiresAt: new Date(
   
 return token;
 }
-// The first person to join becomes the owner. Everyone after needs the invite link.
+// Anyone can make an account.
 export async function join(data: Data, body: Record<string, unknown>) {
   
 const name = checkName(body.name);
   
 const password = await checkPassword(body.password);
   
+const recovery = newRecoveryCode();
+  
 const user: User = {
     
-_id: randomUUID(), name, nameKey: nameKey(name), password, goal: 8000, share: false, joinedAt: new Date(),
+_id: randomUUID(), name, nameKey: nameKey(name), password, goal: 8000, shareAll: false,
+    
+recoveryHash: recovery.hash, joinedAt: new Date(),
   
 };
-  
-let first = true;
-  
-try {
-    
-await data.settings.insertOne({ _id: "owner", value: user._id });
-  
-} catch (error) {
-    
-if (!isDuplicate(error)) throw error;
-    
-first = false;
-  
-}
-  
-if (!first && !same(String(body.invite ?? ""), await getInvite(data)))
-    
-throw new Problem(403, "You need an invite link to join. Ask the person who runs this tracker.");
   
 try {
     
@@ -109,15 +92,13 @@ await data.users.insertOne(user);
   
 } catch (error) {
     
-if (first) await data.settings.deleteOne({ _id: "owner", value: user._id });
-    
 if (isDuplicate(error)) throw new Problem(409, "That name is taken. Try another one.");
     
 throw error;
   
 }
   
-return startSession(data, user._id);
+return { token: await startSession(data, user._id), recovery: recovery.code };
 }
 export async function signIn(data: Data, body: Record<string, unknown>) {
   

@@ -1,49 +1,14 @@
-import { randomBytes } from "node:crypto";
-import { checkPassword, digest, getInvite, getOwner, nameKey, passwordMatches, startSession } from "./accounts.ts";
+import { checkPassword, digest, nameKey, newRecoveryCode, passwordMatches, startSession } from "./accounts.ts";
 import type { Data, User } from "./db.ts";
 import { Problem } from "./problem.ts";
-async function mustOwn(data: Data, user: User) {
+// Asks for the password, so someone holding an unlocked phone can't take over the account.
+export async function replaceRecoveryCode(data: Data, user: User, password: unknown) {
   
-if ((await getOwner(data)) !== user._id) throw new Problem(403, "Only the owner can do that.");
-}
-// The owner sees who joined and the invite code. Everyone else gets null.
-export async function ownerView(data: Data, user: User) {
+if (!(await passwordMatches(password, user.password))) throw new Problem(403, "That password isn't right.");
   
-// Asks both at once, because each trip to the database takes time.
+const { code, hash } = newRecoveryCode();
   
-const [settings, members] = await Promise.all([
-    
-data.settings.find().toArray(),
-    
-data.users.find({}, { projection: { name: 1 } }).sort({ nameKey: 1 }).toArray(),
-  
-]);
-  
-const value = (id: string) => settings.find((s) => s._id === id)?.value;
-  
-if (value("owner") !== user._id) return null;
-  
-return { invite: value("invite") ?? (await getInvite(data)), members: members.map((m) => m.name) };
-}
-export async function replaceInvite(data: Data, user: User) {
-  
-await mustOwn(data, user);
-  
-await data.settings.updateOne({ _id: "invite" }, { $set: { value: randomBytes(9).toString("base64url") } }, { upsert: true });
-}
-export async function makeResetCode(data: Data, user: User, name: unknown) {
-  
-await mustOwn(data, user);
-  
-const code = randomBytes(5).toString("hex");
-  
-const { matchedCount } = await data.users.updateOne(
-    
-{ nameKey: nameKey(name) },
-    
-{ $set: { resetHash: digest(code), resetExpires: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
-  
-if (!matchedCount) throw new Problem(404, "Nobody here has that name.");
+await data.users.updateOne({ _id: user._id }, { $set: { recoveryHash: hash } });
   
 return code;
 }
@@ -51,25 +16,33 @@ export async function resetPassword(data: Data, body: Record<string, unknown>) {
   
 const password = await checkPassword(body.password);
   
-const code = typeof body.code === "string" ? body.code.trim() : "";
+const typed = typeof body.code === "string" ? body.code.trim() : "";
+  
+const next = newRecoveryCode();
   
 // Finding and using up the code is one action, so a code can't be used twice.
   
 const user = await data.users.findOneAndUpdate(
     
-{ nameKey: nameKey(body.name), resetHash: digest(code), resetExpires: { $gt: new Date() } },
+{ nameKey: nameKey(body.name), $or: [
+      
+{ recoveryHash: digest(typed.toUpperCase().replace(/[^A-Z0-9]/g, "")) },
+      
+{ resetHash: digest(typed), resetExpires: { $gt: new Date() } },
     
-{ $set: { password }, $unset: { resetHash: "", resetExpires: "" } });
+] },
+    
+{ $set: { password, recoveryHash: next.hash }, $unset: { resetHash: "", resetExpires: "" } });
   
-if (!user) throw new Problem(403, "That reset code is wrong or has expired.");
+if (!user) throw new Problem(403, "That name and recovery code don't match.");
   
 await data.sessions.deleteMany({ userId: user._id });
   
-return startSession(data, user._id);
+return { token: await startSession(data, user._id), recovery: next.code };
 }
 export async function changeSettings(data: Data, user: User, body: Record<string, unknown>) {
   
-const { goal = user.goal, share = user.share } = body;
+const { goal = user.goal, share = user.shareAll ?? false } = body;
   
 if (typeof goal !== "number" || !Number.isInteger(goal) || goal < 100 || goal > 100_000)
     
@@ -77,7 +50,7 @@ throw new Problem(400, "Pick a daily goal between 100 and 100,000 steps.");
   
 if (typeof share !== "boolean") throw new Problem(400, "Sharing must be on or off.");
   
-await data.users.updateOne({ _id: user._id }, { $set: { goal, share } });
+await data.users.updateOne({ _id: user._id }, { $set: { goal, shareAll: share } });
 }
 export async function exportMine(data: Data, user: User) {
   
@@ -85,7 +58,7 @@ const entries = await data.entries.find({ userId: user._id }).sort({ day: 1, sav
   
 return {
     
-name: user.name, joinedAt: user.joinedAt, dailyGoal: user.goal, sharingWeeklyTotal: user.share,
+name: user.name, joinedAt: user.joinedAt, dailyGoal: user.goal, sharingWeeklyTotal: user.shareAll ?? false,
     
 entries: entries.map(({ day, steps, source, savedAt }) => ({ day, steps, source, savedAt })),
   
@@ -96,18 +69,6 @@ export async function deleteAccount(data: Data, user: User, password: unknown) {
 if (!(await passwordMatches(password, user.password)))
     
 throw new Problem(403, "That password isn't right, so nothing was deleted.");
-  
-if ((await getOwner(data)) === user._id) {
-    
-// Someone must still be able to invite people, so the longest-standing member takes over.
-    
-const [next] = await data.users.find({ _id: { $ne: user._id } }).sort({ joinedAt: 1 }).limit(1).toArray();
-    
-if (next) await data.settings.updateOne({ _id: "owner" }, { $set: { value: next._id } });
-    
-else await data.settings.deleteOne({ _id: "owner" });
-  
-}
   
 await data.entries.deleteMany({ userId: user._id });
   

@@ -4,7 +4,7 @@ const icon = { width: 20, height: 20, viewBox: "0 0 20 20", fill: "none", stroke
   
 strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 // The button with your name, and the menu it opens.
-export function Account({ name, owner, onSignOut }: { name: string; owner: boolean; onSignOut: () => void }) {
+export function Account({ name, onSignOut }: { name: string; onSignOut: () => void }) {
   
 const [open, setOpen] = useState(false);
   
@@ -58,7 +58,7 @@ className="flex min-h-12 max-w-full items-center gap-2.5 rounded-full bg-white p
               
 <div className="font-bold break-words">{name}</div>
               
-<div className="text-sm text-soft">{owner ? "Owner of this tracker" : "Member"}</div>
+<div className="text-sm text-soft">Signed in</div>
             
 </div>
           

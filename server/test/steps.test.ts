@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { getInvite } from "../src/accounts.ts";
 import { Person, ago, startTest } from "./helpers.ts";
 let app: Awaited<ReturnType<typeof startTest>>;
 let ama: Person;
@@ -13,7 +12,7 @@ app = await startTest("steps");
   
 await ama.send("/api/join", { name: "Ama", password: "password-a" });
   
-await kofi.send("/api/join", { name: "Kofi", password: "password-k", invite: await getInvite(app.data) });
+await kofi.send("/api/join", { name: "Kofi", password: "password-k" });
 });
 after(() => app.stop());
 test("bad entries are refused", async () => {

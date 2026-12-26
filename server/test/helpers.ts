@@ -8,7 +8,7 @@ const { client, data } = await connect(process.env.MONGODB_URI!, `stepstracker_t
   
 const clear = () => Promise.all([
     
-data.users.deleteMany(), data.sessions.deleteMany(), data.entries.deleteMany(), data.settings.deleteMany()]);
+data.users.deleteMany(), data.sessions.deleteMany(), data.entries.deleteMany()]);
   
 await clear();
   
