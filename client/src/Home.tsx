@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AddSteps } from "./AddSteps.tsx";
 import { ApiError, call, messageOf, type Overview } from "./api.ts";
+import { Counter } from "./Counter.tsx";
 import { localDay } from "./days.ts";
 import { Entries } from "./Entries.tsx";
 import { Group } from "./Group.tsx";
@@ -15,6 +16,8 @@ export function Home({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
 const [view, setView] = useState<Overview | null>(null);
   
 const [problem, setProblem] = useState("");
+  
+const [walkId, setWalkId] = useState<string | null>(null);
   
 const act: Act = useCallback(async (action) => {
     
@@ -70,6 +73,8 @@ return (
         
 <Track today={view.today} goal={view.me.goal} />
         
+<Counter act={act} onWalk={setWalkId} />
+        
 <AddSteps act={act} />
         
 <p role="alert" className="mt-4 text-center font-semibold empty:hidden">{problem}</p>
@@ -78,7 +83,7 @@ return (
       
 <Progress view={view} />
       
-<Entries entries={view.entries} act={act} />
+<Entries entries={view.entries.filter((e) => e.id !== walkId)} act={act} />
       
 <Group group={view.group} share={view.me.share} act={act} />
       
