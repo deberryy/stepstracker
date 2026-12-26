@@ -3,6 +3,7 @@ import { AddSteps } from "./AddSteps.tsx";
 import { ApiError, call, messageOf, type Overview } from "./api.ts";
 import { localDay } from "./days.ts";
 import { Entries } from "./Entries.tsx";
+import { Progress } from "./Progress.tsx";
 import { Track } from "./Track.tsx";
 // Runs an action, then loads the newest numbers. Shows any problem at the top.
 export type Act = (action: () => Promise<unknown>) => Promise<boolean>;
@@ -71,6 +72,8 @@ return (
 <p role="alert" className="mt-4 text-center font-semibold empty:hidden">{problem}</p>
       
 </section>
+      
+<Progress view={view} />
       
 <Entries entries={view.entries} act={act} />
     
