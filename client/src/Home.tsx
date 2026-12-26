@@ -3,7 +3,10 @@ import { AddSteps } from "./AddSteps.tsx";
 import { ApiError, call, messageOf, type Overview } from "./api.ts";
 import { localDay } from "./days.ts";
 import { Entries } from "./Entries.tsx";
+import { Group } from "./Group.tsx";
+import { Invite } from "./Invite.tsx";
 import { Progress } from "./Progress.tsx";
+import { Settings } from "./Settings.tsx";
 import { Track } from "./Track.tsx";
 // Runs an action, then loads the newest numbers. Shows any problem at the top.
 export type Act = (action: () => Promise<unknown>) => Promise<boolean>;
@@ -76,6 +79,12 @@ return (
 <Progress view={view} />
       
 <Entries entries={view.entries} act={act} />
+      
+<Group group={view.group} share={view.me.share} act={act} />
+      
+{view.owner && <Invite owner={view.owner} act={act} />}
+      
+<Settings goal={view.me.goal} act={act} />
     
 </main>
   
