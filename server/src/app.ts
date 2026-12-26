@@ -1,14 +1,124 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
+import { SESSION_LENGTH, getOwner, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
 import type { Data } from "./db.ts";
-
+import { Problem } from "./problem.ts";
+const online = process.env.NODE_ENV === "production";
+const tokenFrom = (req: Request) => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
 export function createApp(data: Data) {
-  const app = express();
-  app.disable("x-powered-by");
-
-  app.get("/api/health", async (req, res) => {
-    await data.settings.findOne();
-    res.json({ ok: true, database: "connected" });
-  });
-
-  return app;
+  
+const app = express();
+  
+app.disable("x-powered-by");
+  
+if (online) app.set("trust proxy", 1);
+  
+app.use((req, res, next) => {
+    
+res.set({
+      
+"Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      
+"X-Content-Type-Options": "nosniff",
+      
+"Referrer-Policy": "no-referrer",
+    
+});
+    
+next();
+  
+});
+  
+// Other websites can't send this content type here without permission, which we never give.
+  
+app.use("/api", (req, res, next) => {
+    
+res.set("Cache-Control", "no-store");
+    
+if (req.method !== "GET" && !req.is("application/json")) throw new Problem(415, "Send JSON.");
+    
+next();
+  
+}, express.json({ limit: "10kb" }));
+  
+app.get("/api/health", async (req, res) => {
+    
+await data.settings.findOne();
+    
+res.json({ ok: true, database: "connected" });
+  
+});
+  
+const me = async (req: Request) => {
+    
+const user = await userFor(data, tokenFrom(req));
+    
+if (!user) throw new Problem(401, "Please sign in.");
+    
+return user;
+  
+};
+  
+const setSession = (res: Response, token: string) => {
+    
+res.cookie("session", token, { httpOnly: true, sameSite: "strict", secure: online, maxAge: SESSION_LENGTH });
+  
+};
+  
+app.get("/api/start", async (req, res) => {
+    
+const user = await userFor(data, tokenFrom(req));
+    
+res.json({ signedIn: user !== null, firstPerson: !(await getOwner(data)) });
+  
+});
+  
+app.post("/api/join", async (req, res) => {
+    
+slowDown(`join ${req.ip}`, 20);
+    
+setSession(res, await join(data, req.body));
+    
+res.json({});
+  
+});
+  
+app.post("/api/sign-in", async (req, res) => {
+    
+slowDown(`sign-in ${String(req.body.name).trim().toLowerCase().slice(0, 40)}`);
+    
+setSession(res, await signIn(data, req.body));
+    
+res.json({});
+  
+});
+  
+app.post("/api/sign-out", async (req, res) => {
+    
+await signOut(data, tokenFrom(req));
+    
+res.clearCookie("session").json({});
+  
+});
+  
+app.use("/api", () => {
+    
+throw new Problem(404, "There is nothing here.");
+  
+});
+  
+app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+    
+if (error instanceof Problem) return void res.status(error.status).json({ error: error.message });
+    
+const status = (error as { status?: number }).status ?? 500;
+    
+if (status < 500) return void res.status(status).json({ error: "The server couldn't read that request." });
+    
+console.error(error);
+    
+res.status(500).json({ error: "Something went wrong on the server." });
+  
+});
+  
+return app;
 }
