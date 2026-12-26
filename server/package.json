@@ -1,0 +1,20 @@
+{
+  "name": "stepstracker-server",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.ts",
+    "start": "node src/index.ts",
+    "check": "tsc",
+    "test": "node --env-file-if-exists=.env --test test/*.test.ts"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "^22.18.0",
+    "typescript": "7.1.2"
+  }
+}
