@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join as joinPath } from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { SESSION_LENGTH, getOwner, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
 import type { Data } from "./db.ts";
@@ -189,6 +191,12 @@ app.use("/api", () => {
 throw new Problem(404, "There is nothing here.");
   
 });
+  
+// Once the website is built, this server hands it out too, so everything has one address.
+  
+const site = joinPath(import.meta.dirname, "../../client/dist");
+  
+if (existsSync(site)) app.use(express.static(site));
   
 app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
     

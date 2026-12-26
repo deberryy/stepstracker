@@ -2,7 +2,9 @@
   "name": "stepstracker-server",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.ts",
     "start": "node src/index.ts",
@@ -11,7 +13,8 @@
   },
   "dependencies": {
     "express": "5.3.0",
-    "mongodb": "8.0.0"
+    "mongodb": "8.0.0",
+    "stepstracker": "file:.."
   },
   "devDependencies": {
     "@types/express": "5.0.6",
