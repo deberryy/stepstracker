@@ -36,3 +36,38 @@ if (!response.ok) throw new ApiError(result.error ?? "Something went wrong. Try 
 return result;
 }
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
+export interface Entry {
+  
+id: string;
+  
+day: string;
+  
+steps: number;
+  
+source: "typed" | "counted";
+}
+export interface Overview {
+  
+me: { name: string; goal: number; share: boolean };
+  
+today: number;
+  
+days: { day: string; steps: number | null }[];
+  
+streak: number;
+  
+best: { day: string; steps: number } | null;
+  
+average: number | null;
+  
+daysRecorded: number;
+  
+total: number;
+  
+entries: Entry[];
+  
+group: { name: string; steps: number; me: boolean }[];
+  
+owner: { invite: string; members: string[] } | null;
+}
+export const saveEntry = (entry: Entry) => call("/api/entries", entry);
