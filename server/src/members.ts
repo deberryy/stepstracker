@@ -9,11 +9,21 @@ if ((await getOwner(data)) !== user._id) throw new Problem(403, "Only the owner 
 // The owner sees who joined and the invite code. Everyone else gets null.
 export async function ownerView(data: Data, user: User) {
   
-if ((await getOwner(data)) !== user._id) return null;
+// Asks both at once, because each trip to the database takes time.
   
-const members = await data.users.find().sort({ nameKey: 1 }).toArray();
+const [settings, members] = await Promise.all([
+    
+data.settings.find().toArray(),
+    
+data.users.find({}, { projection: { name: 1 } }).sort({ nameKey: 1 }).toArray(),
   
-return { invite: await getInvite(data), members: members.map((m) => m.name) };
+]);
+  
+const value = (id: string) => settings.find((s) => s._id === id)?.value;
+  
+if (value("owner") !== user._id) return null;
+  
+return { invite: value("invite") ?? (await getInvite(data)), members: members.map((m) => m.name) };
 }
 export async function replaceInvite(data: Data, user: User) {
   

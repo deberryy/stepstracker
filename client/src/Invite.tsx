@@ -31,23 +31,23 @@ return (
       
 <h2>Invite people</h2>
       
-<p className="my-3">Anyone with this link can join.</p>
+<p className="mt-1 mb-2 text-soft">Anyone with this link can join.</p>
       
-<div className="flex gap-3">
+<div className="flex flex-wrap items-end gap-2.5">
         
-<input className="field min-w-0 flex-1" readOnly aria-label="Invite link" value={link} onFocus={(e) => e.target.select()} />
+<input className="field w-32 flex-1 text-ellipsis" readOnly aria-label="Invite link" value={link} onFocus={(e) => e.target.select()} />
         
-<button className="outlined" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
+<button className="solid" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
       
 </div>
       
-<button className="link mt-3" onClick={() => act(() => call("/api/new-invite", {}))}>Replace the link, so the old one stops working</button>
+<button className="link mt-1" onClick={() => act(() => call("/api/new-invite", {}))}>Replace the link, so the old one stops working</button>
       
-<h3 className="mt-8 mb-3 font-bold">Someone forgot their password?</h3>
+<h3 className="mt-4 mb-1 font-bold">Someone forgot their password?</h3>
       
-<div className="flex gap-3">
+<div className="flex flex-wrap items-end gap-2.5">
         
-<select className="field min-w-0 flex-1" aria-label="Member" value={member} onChange={(e) => setMember(e.target.value)}>
+<select className="field w-32 flex-1" aria-label="Member" value={member} onChange={(e) => setMember(e.target.value)}>
           
 {owner.members.map((name) => <option key={name}>{name}</option>)}
         
@@ -61,7 +61,7 @@ setCode({ name: member, ...(await call<{ code: string }>("/api/reset-code", { na
       
 </div>
       
-<p role="status" className="mt-3">{code && `Give ${code.name} this code: ${code.code}. It works once, for 24 hours.`}</p>
+<p role="status" className="mt-3 empty:hidden">{code && `Give ${code.name} this code: ${code.code}. It works once, for 24 hours.`}</p>
     
 </section>
   

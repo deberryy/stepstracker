@@ -68,9 +68,9 @@ res.cookie("session", token, { httpOnly: true, sameSite: "strict", secure: onlin
   
 app.get("/api/start", async (req, res) => {
     
-const user = await userFor(data, tokenFrom(req));
+const [user, owner] = await Promise.all([userFor(data, tokenFrom(req)), getOwner(data)]);
     
-res.json({ signedIn: user !== null, firstPerson: !(await getOwner(data)) });
+res.json({ signedIn: user !== null, firstPerson: !owner });
   
 });
   
@@ -116,17 +116,13 @@ app.get("/api/overview", async (req, res) => {
     
 const user = await me(req);
     
-res.json({
-      
-me: { name: user.name, goal: user.goal, share: user.share },
-      
-...(await overview(data, user, req.query.today)),
-      
-group: await group(data, user, req.query.today),
-      
-owner: await ownerView(data, user),
+// Asks for everything at once, because each trip to the database takes time.
     
-});
+const [mine, everyone, owner] = await Promise.all([
+      
+overview(data, user, req.query.today), group(data, user, req.query.today), ownerView(data, user)]);
+    
+res.json({ me: { name: user.name, goal: user.goal, share: user.share }, ...mine, group: everyone, owner });
   
 });
   

@@ -15,35 +15,35 @@ void act(() => call(path, read(fields)));
   
 return (
     
-<section className="section">
+<section id="settings" className="section">
       
 <h2>Settings</h2>
       
-<form className="mt-3 flex items-end gap-3" onSubmit={submit("/api/settings", (f) => ({ goal: Number(f.get("goal")) }))}>
+<form className="mt-3 flex flex-wrap items-end gap-2.5" onSubmit={submit("/api/settings", (f) => ({ goal: Number(f.get("goal")) }))}>
         
-<label className="flex-1">Daily goal
+<label className="w-32 flex-1">Daily goal
           
 <input className="field" key={goal} name="goal" type="number" inputMode="numeric" min={100} max={100000} defaultValue={goal} required />
         
 </label>
         
-<button className="outlined">Save goal</button>
+<button className="solid">Save goal</button>
       
 </form>
       
-<p className="my-5"><a className="link" href="/api/export" download="my-steps.json">Download everything stored about me</a></p>
+<p className="mt-3"><a className="link" href="/api/export" download="my-steps.json">Download everything stored about me</a></p>
       
 <details>
         
-<summary>Delete my account</summary>
+<summary className="link">Delete my account</summary>
         
-<form className="mt-3 grid max-w-sm gap-3" onSubmit={submit("/api/delete-account", (f) => ({ password: f.get("password") }))}>
+<form className="mt-2 grid max-w-sm gap-3" onSubmit={submit("/api/delete-account", (f) => ({ password: f.get("password") }))}>
           
 <p>This removes your account and all your steps for good.</p>
           
 <label>Your password <input className="field" name="password" type="password" autoComplete="current-password" required /></label>
           
-<button className="outlined">Delete everything</button>
+<button className="outlined text-[#b3341a] dark:text-[#ffa58c]">Delete everything</button>
         
 </form>
       

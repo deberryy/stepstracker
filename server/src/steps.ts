@@ -57,15 +57,21 @@ export async function overview(data: Data, user: User, todayText: unknown) {
   
 const today = checkDay(todayText);
   
-const perDay = await data.entries.aggregate<{ _id: string; steps: number }>([
+const [perDay, entries] = await Promise.all([
     
+data.entries.aggregate<{ _id: string; steps: number }>([
+      
 { $match: { userId: user._id, day: { $lte: today } } },
-    
+      
 { $group: { _id: "$day", steps: { $sum: "$steps" } } },
-    
+      
 { $sort: { _id: 1 } },
+    
+]).toArray(),
+    
+data.entries.find({ userId: user._id }).sort({ day: -1, savedAt: -1 }).limit(20).toArray(),
   
-]).toArray();
+]);
   
 const totals = new Map(perDay.map((d) => [d._id, d.steps]));
   
@@ -93,8 +99,6 @@ const best = perDay.reduce<{ day: string; steps: number } | null>(
     
 (top, d) => (!top || d.steps >= top.steps ? { day: d._id, steps: d.steps } : top), null);
   
-const entries = await data.entries.find({ userId: user._id }).sort({ day: -1, savedAt: -1 }).limit(20).toArray();
-  
 return {
     
 today: totals.get(today) ?? 0,
@@ -120,19 +124,25 @@ export async function group(data: Data, user: User, todayText: unknown) {
   
 const today = checkDay(todayText);
   
-const sharing = await data.users.find({ share: true }).toArray();
-  
-const totals = await data.entries.aggregate<{ _id: string; steps: number }>([
+const sharing = await data.users.aggregate<{ _id: string; name: string; steps: number }>([
     
-{ $match: { userId: { $in: sharing.map((u) => u._id) }, day: { $gt: addDays(today, -7), $lte: today } } },
+{ $match: { share: true } },
     
-{ $group: { _id: "$userId", steps: { $sum: "$steps" } } },
+{ $lookup: {
+      
+from: data.entries.collectionName, localField: "_id", foreignField: "userId", as: "week",
+      
+pipeline: [{ $match: { day: { $gt: addDays(today, -7), $lte: today } } }],
+    
+} },
+    
+{ $project: { name: 1, steps: { $sum: "$week.steps" } } },
   
 ]).toArray();
   
 return sharing
     
-.map((u) => ({ name: u.name, steps: totals.find((t) => t._id === u._id)?.steps ?? 0, me: u._id === user._id }))
+.map((u) => ({ name: u.name, steps: u.steps, me: u._id === user._id }))
     
 .sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));
 }

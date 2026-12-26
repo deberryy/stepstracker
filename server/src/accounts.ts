@@ -135,9 +135,21 @@ export async function userFor(data: Data, token: string | undefined) {
   
 if (!token) return null;
   
-const session = await data.sessions.findOne({ _id: digest(token), expiresAt: { $gt: new Date() } });
+// One trip to the database: finds the session and its person together.
   
-return session ? data.users.findOne({ _id: session.userId }) : null;
+const [user] = await data.sessions.aggregate<User>([
+    
+{ $match: { _id: digest(token), expiresAt: { $gt: new Date() } } },
+    
+{ $lookup: { from: data.users.collectionName, localField: "userId", foreignField: "_id", as: "user" } },
+    
+{ $unwind: "$user" },
+    
+{ $replaceRoot: { newRoot: "$user" } },
+  
+]).toArray();
+  
+return user ?? null;
 }
 export async function signOut(data: Data, token: string | undefined) {
   

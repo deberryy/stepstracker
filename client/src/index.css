@@ -1,39 +1,87 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/gabarito";
 @theme {
   
---color-track: #b93a26;
+--font-sans: "Figtree Variable", system-ui, sans-serif;
   
---color-page: light-dark(#ffffff, #17110f);
+--font-title: "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
   
---color-ink: light-dark(#231815, #f5ebe7);
+--color-sky: #ffb48c;
   
---color-soft: light-dark(#6f5d57, #b9a59e);
+--color-coral: #ef5a36;
   
---color-rule: light-dark(#e9dfdb, #3a2b26);
+--color-page: light-dark(#ffffff, #0a2a2e);
   
---color-bar: light-dark(#b93a26, #e0654f);
+--color-ink: light-dark(#0d3b40, #eaf4f1);
+  
+--color-soft: light-dark(#44686b, #a9c9c5);
+  
+--color-tint: light-dark(#eef6f3, #11393e);
+  
+--color-rule: light-dark(#cfe3dc, #2a565a);
+  
+--color-band: light-dark(#0d3b40, #154349);
+  
+--color-bar: light-dark(#23787a, #6fbdb3);
+  
+--color-pale: light-dark(#a9d3ca, #3a7471);
+  
+--color-button: light-dark(#0d3b40, #ffc79f);
+  
+--color-on-button: light-dark(#ffffff, #0a2a2e);
 }
 @layer base {
   
 :root { color-scheme: light dark; }
   
-body { @apply bg-page text-ink; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   
-h2 { @apply text-2xl font-bold; }
+body { @apply bg-page font-sans text-ink; }
   
-button, summary { cursor: pointer; }
+h1, h2 { @apply font-title font-bold; }
   
-:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+h2 { @apply text-[22px] leading-tight; }
+  
+button, summary, select { cursor: pointer; }
+  
+button:disabled { cursor: default; opacity: .6; }
+  
+:focus-visible { outline: 3px solid var(--color-coral); outline-offset: 2px; }
 }
 @layer components {
   
-.section { @apply border-t border-rule px-5 py-8 sm:px-[calc(50vw-340px)]; }
+/* The sunrise stays the same in dark mode, so what sits on it keeps the light colors. */
   
-.field { @apply block w-full min-h-12 rounded-lg border border-soft bg-page px-3 text-ink; }
+.daytime {
+    
+color-scheme: light;
+    
+--color-page: #ffffff; --color-ink: #0d3b40; --color-soft: #44686b; --color-tint: #eef6f3;
+    
+--color-rule: #cfe3dc; --color-button: #0d3b40; --color-on-button: #ffffff;
+    
+@apply bg-sky text-ink;
   
-.solid { @apply min-h-12 rounded-lg bg-white px-5 font-semibold text-[#8f2817]; }
+}
   
-.outlined { @apply min-h-12 rounded-lg border-2 border-current px-5 font-semibold; }
+.wrap { @apply mx-auto max-w-[1228px] px-4 sm:px-6; }
   
-.link { @apply text-left underline; }
+.section { @apply min-w-0 scroll-mt-4 rounded-[28px] bg-tint p-5 sm:p-7; }
+  
+.open { @apply bg-transparent px-1.5 py-3 sm:px-2; }
+  
+.field { @apply mt-1.5 block w-full min-h-12 rounded-[14px] border border-rule bg-page px-3.5 text-ink; }
+  
+.solid { @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-button px-6 font-bold whitespace-nowrap text-on-button hover:brightness-125; }
+  
+.outlined { @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-page px-5 font-bold whitespace-nowrap text-ink ring-1 ring-rule ring-inset hover:bg-tint; }
+  
+.link { @apply inline-flex min-h-11 items-center text-left underline underline-offset-4 hover:decoration-2; }
+  
+.message { @apply mt-3 w-fit max-w-md rounded-2xl bg-white px-4 py-2.5 font-semibold text-ink empty:hidden; }
+  
+.avatar { @apply grid shrink-0 place-items-center rounded-full bg-rule font-bold text-ink; }
+  
+.avatar.mine { @apply bg-coral text-[#2b0b02]; }
 }

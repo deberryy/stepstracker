@@ -77,13 +77,23 @@ setBusy(false);
   
 return (
     
-<div className="text-center">
+<>
       
-<button className="solid" onClick={toggle} disabled={busy}>{counting ? "Stop and save" : "Count my steps"}</button>
+<button className="solid min-h-14 text-[17px]" onClick={toggle} disabled={busy}>
+        
+<svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+          
+<path d={counting ? "M2 3h12v12H2z" : "M2 2l12 7-12 7z"} />
+        
+</svg>
+        
+{counting ? "Stop and save" : "Count my steps"}
       
-<p role="status" className="mt-3 empty:hidden">{note}</p>
+</button>
+      
+<div role="status" className="order-last sm:basis-full"><p className="message mt-0">{note}</p></div>
     
-</div>
+</>
   
 );
 }

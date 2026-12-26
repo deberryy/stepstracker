@@ -26,9 +26,19 @@ setProblem(messageOf(error));
   
 useEffect(() => { void check(); }, [check]);
   
-if (problem) return <p className="p-5" role="alert">{problem} <button className="link" onClick={check}>Try again</button></p>;
+if (problem) return (
+    
+<div className="grid min-h-dvh place-content-center gap-4 daytime p-5 text-center">
+      
+<p role="alert">{problem}</p>
+      
+<button className="solid justify-self-center" onClick={check}>Try again</button>
+    
+</div>
   
-if (!start) return <p className="p-5">Loading...</p>;
+);
+  
+if (!start) return <p className="grid min-h-dvh place-content-center daytime">Loading...</p>;
   
 if (!start.signedIn) return <Door firstPerson={start.firstPerson} onDone={check} />;
   

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
+import { Account } from "./Account.tsx";
 import { AddSteps } from "./AddSteps.tsx";
 import { ApiError, call, messageOf, type Overview } from "./api.ts";
 import { Counter } from "./Counter.tsx";
 import { localDay } from "./days.ts";
 import { Entries } from "./Entries.tsx";
+import { Figures } from "./Figures.tsx";
 import { Group } from "./Group.tsx";
 import { Invite } from "./Invite.tsx";
 import { Progress } from "./Progress.tsx";
 import { Settings } from "./Settings.tsx";
-import { Track } from "./Track.tsx";
-// Runs an action, then loads the newest numbers. Shows any problem at the top.
+import { Today } from "./Today.tsx";
+// Runs an action, then loads the newest numbers. Shows any problem at the bottom of the screen.
 export type Act = (action: () => Promise<unknown>) => Promise<boolean>;
 export function Home({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
   
@@ -55,41 +57,69 @@ return () => document.removeEventListener("visibilitychange", load);
   
 }, [act]);
   
-if (!view) return <p className="p-5" role="status">{problem || "Loading..."}</p>;
+if (!view) return <p className="grid min-h-dvh place-content-center daytime p-5" role="status">{problem || "Loading..."}</p>;
+  
+const { me } = view;
+  
+const bar = (
+    
+<header className="flex min-h-18 items-center justify-between gap-4">
+      
+<span className="font-title text-xl font-extrabold">StepsTracker</span>
+      
+<nav aria-label="Sections" className="hidden gap-7 font-semibold md:flex">
+        
+{["Today", "Progress", "Group", "Settings"].map((name) => (
+          
+<a key={name} href={`#${name.toLowerCase()}`} className="py-3 underline-offset-6 hover:underline">{name}</a>
+        
+))}
+      
+</nav>
+      
+<Account name={me.name} owner={view.owner !== null} onSignOut={() => act(() => call("/api/sign-out", {}))} />
+    
+</header>
+  
+);
   
 return (
     
 <main>
       
-<section className="section border-0 bg-track text-white">
+<Today today={view.today} goal={me.goal} bar={bar}>
         
-<header className="flex justify-between">
+<div className="grid gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
           
-<span>{view.me.name}</span>
-          
-<button className="link" onClick={() => act(() => call("/api/sign-out", {}))}>Sign out</button>
-        
-</header>
-        
-<Track today={view.today} goal={view.me.goal} />
-        
 <Counter act={act} onWalk={setWalkId} />
+          
+<AddSteps act={act} problem={problem} />
         
-<AddSteps act={act} />
+</div>
+      
+</Today>
+      
+<div className="wrap grid gap-3.5 pt-6 pb-16 sm:gap-5 sm:pt-8 lg:grid-cols-12">
         
-<p role="alert" className="mt-4 text-center font-semibold empty:hidden">{problem}</p>
-      
-</section>
-      
 <Progress view={view} />
-      
+        
+<Group group={view.group} share={me.share} act={act} />
+        
+<Figures view={view} />
+        
+<div className="grid min-w-0 gap-3.5 sm:gap-5 lg:col-span-full lg:auto-cols-fr lg:grid-flow-col">
+          
 <Entries entries={view.entries.filter((e) => e.id !== walkId)} act={act} />
-      
-<Group group={view.group} share={view.me.share} act={act} />
-      
+          
 {view.owner && <Invite owner={view.owner} act={act} />}
+          
+<Settings goal={me.goal} act={act} />
+        
+</div>
       
-<Settings goal={view.me.goal} act={act} />
+</div>
+      
+<p role="alert" className="message fixed inset-x-4 bottom-4 z-30 mx-auto bg-[#0d3b40] text-white shadow-xl">{problem}</p>
     
 </main>
   

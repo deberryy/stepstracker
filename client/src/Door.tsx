@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { call, messageOf } from "./api.ts";
+import { Scene } from "./Scene.tsx";
 type Kind = "join" | "sign-in" | "reset";
 const invite = new URLSearchParams(location.search).get("join") ?? "";
 const words: Record<Kind, [title: string, intro: string, button: string]> = {
@@ -54,47 +55,55 @@ kind !== to && <button className="link" onClick={() => { setKind(to); setProblem
   
 return (
     
-<main className="min-h-dvh bg-track px-5 py-10 text-white sm:px-[calc(50vw-340px)]">
+<main className="relative flex min-h-dvh flex-col bg-sky md:justify-center">
       
-<h1 className="text-4xl font-bold">{firstPerson ? "Set up your tracker" : title}</h1>
+<Scene kind="phone" walked={.72} className="block max-h-80 w-full md:hidden" />
       
-<p className="mt-3">{firstPerson ? "You're the first one here, so you'll be able to invite others." : intro}</p>
+<Scene kind="wide" walked={.7} className="absolute inset-0 hidden size-full md:block" />
       
-<form onSubmit={submit} className="my-6 grid max-w-sm gap-4">
+<div className="relative -mt-8 flex-1 rounded-t-4xl bg-page px-6 py-7 md:my-8 md:ml-[max(2rem,calc(50vw-590px))] md:w-[26rem] md:flex-none md:rounded-4xl md:p-9">
         
-<label>Name <input className="field" name="name" autoComplete="username" required maxLength={30} /></label>
+<h1 className="text-4xl leading-tight">{firstPerson ? "Set up your tracker" : title}</h1>
         
-{kind === "reset" && <label>Reset code <input className="field" name="code" autoComplete="off" required /></label>}
+<p className="mt-2 text-soft">{firstPerson ? "You're the first one here, so you'll be able to invite others." : intro}</p>
         
+<form onSubmit={submit} className="my-5 grid gap-4 font-semibold">
+          
+<label>Name <input className="field font-normal" name="name" autoComplete="username" required maxLength={30} /></label>
+          
+{kind === "reset" && <label>Reset code <input className="field font-normal" name="code" autoComplete="off" required /></label>}
+          
 <label>{kind === "reset" ? "New password" : "Password"}
-          
-<input className="field" name="password" type="password" required minLength={8} maxLength={200}
             
+<input className="field font-normal" name="password" type="password" required minLength={8} maxLength={200}
+              
 autoComplete={kind === "sign-in" ? "current-password" : "new-password"} />
-        
+          
 </label>
+          
+<button className="solid mt-1 min-h-14 text-[17px]" disabled={busy}>{busy ? "One moment..." : button}</button>
+          
+<p role="alert" className="empty:hidden">{problem}</p>
         
-<button className="solid" disabled={busy}>{busy ? "One moment..." : button}</button>
-        
-<p role="alert" className="font-semibold empty:hidden">{problem}</p>
-      
 </form>
-      
-{kind === "join" && <p className="max-w-md">Your steps are private. Other people see your weekly total only if you turn on sharing.</p>}
-      
+        
+{kind === "join" && <p className="text-sm text-soft">Your steps are private. Other people see your weekly total only if you turn on sharing.</p>}
+        
 {!firstPerson && (
-        
-<nav className="mt-6 flex flex-wrap gap-5">
           
+<nav className="mt-2 flex flex-wrap gap-x-5">
+            
 {other("sign-in", "I have an account")}
-          
+            
 {invite && other("join", "Join")}
-          
+            
 {other("reset", "I have a reset code")}
-        
+          
 </nav>
-      
+        
 )}
+      
+</div>
     
 </main>
   
