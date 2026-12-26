@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import { SESSION_LENGTH, getOwner, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
 import type { Data } from "./db.ts";
 import { Problem } from "./problem.ts";
+import { overview, removeEntry, saveEntry } from "./steps.ts";
 const online = process.env.NODE_ENV === "production";
 const tokenFrom = (req: Request) => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
 export function createApp(data: Data) {
@@ -97,6 +98,36 @@ app.post("/api/sign-out", async (req, res) => {
 await signOut(data, tokenFrom(req));
     
 res.clearCookie("session").json({});
+  
+});
+  
+app.get("/api/overview", async (req, res) => {
+    
+const user = await me(req);
+    
+res.json({
+      
+me: { name: user.name, goal: user.goal, share: user.share },
+      
+...(await overview(data, user, req.query.today)),
+    
+});
+  
+});
+  
+app.post("/api/entries", async (req, res) => {
+    
+await saveEntry(data, await me(req), req.body);
+    
+res.json({});
+  
+});
+  
+app.post("/api/entries/remove", async (req, res) => {
+    
+await removeEntry(data, await me(req), req.body.id);
+    
+res.json({});
   
 });
   
