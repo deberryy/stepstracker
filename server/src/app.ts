@@ -1,8 +1,9 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { SESSION_LENGTH, getOwner, join, signIn, signOut, slowDown, userFor } from "./accounts.ts";
 import type { Data } from "./db.ts";
+import { changeSettings, deleteAccount, exportMine, makeResetCode, ownerView, replaceInvite, resetPassword } from "./members.ts";
 import { Problem } from "./problem.ts";
-import { overview, removeEntry, saveEntry } from "./steps.ts";
+import { group, overview, removeEntry, saveEntry } from "./steps.ts";
 const online = process.env.NODE_ENV === "production";
 const tokenFrom = (req: Request) => /(?:^|; )session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
 export function createApp(data: Data) {
@@ -101,6 +102,16 @@ res.clearCookie("session").json({});
   
 });
   
+app.post("/api/reset", async (req, res) => {
+    
+slowDown(`reset ${String(req.body.name).trim().toLowerCase().slice(0, 40)}`);
+    
+setSession(res, await resetPassword(data, req.body));
+    
+res.json({});
+  
+});
+  
 app.get("/api/overview", async (req, res) => {
     
 const user = await me(req);
@@ -110,6 +121,10 @@ res.json({
 me: { name: user.name, goal: user.goal, share: user.share },
       
 ...(await overview(data, user, req.query.today)),
+      
+group: await group(data, user, req.query.today),
+      
+owner: await ownerView(data, user),
     
 });
   
@@ -128,6 +143,48 @@ app.post("/api/entries/remove", async (req, res) => {
 await removeEntry(data, await me(req), req.body.id);
     
 res.json({});
+  
+});
+  
+app.post("/api/settings", async (req, res) => {
+    
+await changeSettings(data, await me(req), req.body);
+    
+res.json({});
+  
+});
+  
+app.post("/api/new-invite", async (req, res) => {
+    
+await replaceInvite(data, await me(req));
+    
+res.json({});
+  
+});
+  
+app.post("/api/reset-code", async (req, res) => {
+    
+res.json({ code: await makeResetCode(data, await me(req), req.body.name) });
+  
+});
+  
+app.get("/api/export", async (req, res) => {
+    
+const mine = await exportMine(data, await me(req));
+    
+res.attachment("my-steps.json").send(JSON.stringify(mine, null, 2));
+  
+});
+  
+app.post("/api/delete-account", async (req, res) => {
+    
+const user = await me(req);
+    
+slowDown(`delete ${user._id}`);
+    
+await deleteAccount(data, user, req.body.password);
+    
+res.clearCookie("session").json({});
   
 });
   

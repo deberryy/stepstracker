@@ -115,3 +115,24 @@ entries: entries.map((e) => ({ id: e.entryId, day: e.day, steps: e.steps, source
   
 };
 }
+// Weekly totals of the people who chose to share, and only those people.
+export async function group(data: Data, user: User, todayText: unknown) {
+  
+const today = checkDay(todayText);
+  
+const sharing = await data.users.find({ share: true }).toArray();
+  
+const totals = await data.entries.aggregate<{ _id: string; steps: number }>([
+    
+{ $match: { userId: { $in: sharing.map((u) => u._id) }, day: { $gt: addDays(today, -7), $lte: today } } },
+    
+{ $group: { _id: "$userId", steps: { $sum: "$steps" } } },
+  
+]).toArray();
+  
+return sharing
+    
+.map((u) => ({ name: u.name, steps: totals.find((t) => t._id === u._id)?.steps ?? 0, me: u._id === user._id }))
+    
+.sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));
+}
