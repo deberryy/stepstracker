@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@theme {
+  
+--color-track: #b93a26;
+  
+--color-page: light-dark(#ffffff, #17110f);
+  
+--color-ink: light-dark(#231815, #f5ebe7);
+  
+--color-soft: light-dark(#6f5d57, #b9a59e);
+  
+--color-rule: light-dark(#e9dfdb, #3a2b26);
+  
+--color-bar: light-dark(#b93a26, #e0654f);
+}
+@layer base {
+  
+:root { color-scheme: light dark; }
+  
+body { @apply bg-page text-ink; }
+  
+h2 { @apply text-2xl font-bold; }
+  
+button, summary { cursor: pointer; }
+  
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+}
+@layer components {
+  
+.section { @apply border-t border-rule px-5 py-8 sm:px-[calc(50vw-340px)]; }
+  
+.field { @apply block w-full min-h-12 rounded-lg border border-soft bg-page px-3 text-ink; }
+  
+.solid { @apply min-h-12 rounded-lg bg-white px-5 font-semibold text-[#8f2817]; }
+  
+.outlined { @apply min-h-12 rounded-lg border-2 border-current px-5 font-semibold; }
+  
+.link { @apply text-left underline; }
+}
